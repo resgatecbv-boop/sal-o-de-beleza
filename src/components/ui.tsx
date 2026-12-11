@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Inbox, Loader2, RefreshCw, X } from "lucide-react";
-import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 
 type Variant = "brand" | "outline" | "ghost" | "danger";
 
@@ -152,6 +152,114 @@ export function Toast({ toast, onClose }: { toast: ToastData | null; onClose: ()
       <button onClick={onClose} className="grid size-10 place-items-center rounded-full hover:bg-surface-alt" aria-label="Fechar aviso">
         <X className="size-5" />
       </button>
+    </div>
+  );
+}
+
+const TONES = {
+  ok: "bg-[color-mix(in_srgb,var(--b-success)_15%,transparent)] text-success",
+  aviso: "bg-amber-100 text-amber-900",
+  erro: "bg-[color-mix(in_srgb,var(--b-danger)_15%,transparent)] text-danger",
+  neutro: "bg-surface-alt text-muted",
+} as const;
+
+export function Badge({ tone = "neutro", children }: { tone?: keyof typeof TONES; children: ReactNode }) {
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-medium ${TONES[tone]}`}>{children}</span>;
+}
+
+interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
+  label: string;
+  error?: string;
+  hint?: string;
+  children: ReactNode;
+}
+
+export function Select({ label, error, hint, id, className = "", children, ...rest }: SelectProps) {
+  const fid = id ?? `s-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  return (
+    <div className={className}>
+      <label htmlFor={fid} className="mb-1.5 block font-medium">
+        {label}
+      </label>
+      <select
+        id={fid}
+        aria-invalid={!!error}
+        className={`min-h-12 w-full rounded-xl border-2 bg-surface px-4 text-base text-ink ${error ? "border-danger" : "border-line"}`}
+        {...rest}
+      >
+        {children}
+      </select>
+      {error ? <p className="mt-1 text-sm text-danger">{error}</p> : hint ? <p className="mt-1 text-sm text-muted">{hint}</p> : null}
+    </div>
+  );
+}
+
+export function Checkbox({ checked, onChange, label, error, children }: { checked: boolean; onChange: (v: boolean) => void; label?: string; error?: string; children?: ReactNode }) {
+  return (
+    <div>
+      <label className="flex min-h-12 cursor-pointer items-start gap-3 py-2">
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-[var(--b-primary)]" aria-invalid={!!error} />
+        <span>{children ?? label}</span>
+      </label>
+      {error && <p className="text-sm text-danger">{error}</p>}
+    </div>
+  );
+}
+
+/** Janela sobre a página (no celular, ocupa a parte de baixo da tela). */
+export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const fn = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", fn);
+    return () => window.removeEventListener("keydown", fn);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-surface p-5 text-ink shadow-2xl sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center gap-2">
+          <h2 className="brand-heading flex-1 text-xl font-semibold">{title}</h2>
+          <button onClick={onClose} className="grid size-11 place-items-center rounded-full hover:bg-surface-alt" aria-label="Fechar">
+            <X className="size-5" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Abas roláveis (cabem no celular). */
+export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs: { id: T; label: string; badge?: number }[]; value: T; onChange: (t: T) => void; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="-mx-4 mb-5 flex gap-1 overflow-x-auto px-4 pb-1">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          role="tab"
+          aria-selected={value === t.id}
+          onClick={() => onChange(t.id)}
+          className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-btn px-4 font-medium ${value === t.id ? "bg-brand text-on-brand" : "bg-surface-alt hover:brightness-95"}`}
+        >
+          {t.label}
+          {!!t.badge && <span className={`rounded-full px-2 text-xs font-bold ${value === t.id ? "bg-surface text-brand-text" : "bg-brand text-on-brand"}`}>{t.badge}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function StatCard({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: string; tone?: "aviso" | "erro" }) {
+  return (
+    <div className={`brand-card p-4 ${tone === "erro" ? "ring-2 ring-[var(--b-danger)]" : tone === "aviso" ? "ring-2 ring-amber-400" : ""}`}>
+      <p className="text-sm text-muted">{label}</p>
+      <p className="brand-heading mt-1 text-2xl font-bold">{value}</p>
+      {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
     </div>
   );
 }

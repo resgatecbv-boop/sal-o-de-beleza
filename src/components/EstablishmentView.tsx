@@ -1,7 +1,6 @@
 import { CalendarPlus, Clock, AtSign, Globe, Share2, Mail, MapPin, MessageCircle, Phone, User } from "lucide-react";
 import { BUSINESS_TYPES } from "../branding/defaults";
 import type { Establishment } from "../branding/types";
-import { CATALOG } from "../data/seed";
 
 export function initials(name: string): string {
   return name
@@ -48,10 +47,17 @@ function whatsappLink(n: string) {
  * de media queries para que a mesma tela funcione na prévia de celular e de
  * computador dentro do painel.
  */
-export function EstablishmentHome({ est, onBook }: { est: Establishment; onBook?: () => void }) {
+export interface ServiceSummary {
+  id: string;
+  name: string;
+  minutes: number;
+  price: number;
+}
+
+/** `services` undefined = ainda carregando (ou prévia sem dados). */
+export function EstablishmentHome({ est, onBook, services }: { est: Establishment; onBook?: () => void; services?: ServiceSummary[] }) {
   const { info, assets } = est.branding;
   const type = BUSINESS_TYPES[info.businessType];
-  const services = CATALOG[est.id]?.services ?? [];
 
   return (
     <div className="@container">
@@ -91,7 +97,9 @@ export function EstablishmentHome({ est, onBook }: { est: Establishment; onBook?
         <div className="mt-6 grid gap-6 pb-10 @2xl:grid-cols-[1fr_320px]">
           <section>
             <h2 className="brand-heading mb-3 text-xl font-semibold">Serviços</h2>
-            {services.length ? (
+            {services === undefined ? (
+              <p className="text-muted">Os {type.service}s cadastrados aparecem aqui.</p>
+            ) : services.length ? (
               <ul className="grid gap-3 @lg:grid-cols-2">
                 {services.slice(0, 6).map((s) => (
                   <li key={s.id} className="brand-card flex items-center justify-between gap-3 p-4">
@@ -101,7 +109,7 @@ export function EstablishmentHome({ est, onBook }: { est: Establishment; onBook?
                         <Clock className="size-4" aria-hidden /> {s.minutes} min
                       </p>
                     </div>
-                    <span className="font-semibold text-brand-text">{s.price ? brl(s.price) : "Grátis"}</span>
+                    <span className="font-semibold text-brand-text">{s.price ? brl(s.price) : "A combinar"}</span>
                   </li>
                 ))}
               </ul>

@@ -1,4 +1,4 @@
-import { ExternalLink, Palette, Plus } from "lucide-react";
+import { ExternalLink, LayoutDashboard, Palette, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BUSINESS_TYPES, defaultTheme } from "../../branding/defaults";
@@ -48,7 +48,7 @@ export function PainelHomePage() {
     setFormError(null);
     try {
       const est = await repository.createEstablishment(slug, name.trim(), type);
-      navigate(`/painel/${est.slug}/identidade`);
+      navigate(`/painel/${est.slug}`);
     } catch (e) {
       setFormError(e instanceof BrandingError ? e.message : "Não foi possível criar. Tente de novo.");
     } finally {
@@ -83,9 +83,10 @@ export function PainelHomePage() {
                       <p className="text-sm text-muted">/{est.slug}</p>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    <Link to={`/painel/${est.slug}`} className="col-span-2 sm:col-span-1"><Button full icon={<LayoutDashboard className="size-5" />}>Gerenciar</Button></Link>
                     <Link to={`/${est.slug}`}><Button full variant="outline" icon={<ExternalLink className="size-5" />}>Ver</Button></Link>
-                    <Link to={`/painel/${est.slug}/identidade`}><Button full icon={<Palette className="size-5" />}>Personalizar</Button></Link>
+                    <Link to={`/painel/${est.slug}/identidade`}><Button full variant="outline" icon={<Palette className="size-5" />}>Personalizar</Button></Link>
                   </div>
                 </BrandScope>
               </li>

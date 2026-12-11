@@ -9,6 +9,7 @@ import { BrandMark } from "../../components/EstablishmentView";
 import { Button, EmptyState, ErrorState, LoadingState } from "../../components/ui";
 import { repository } from "../../data";
 import { defaultTheme } from "../../branding/defaults";
+import { ClienteProvider } from "./clienteContext";
 
 export function useEstablishment() {
   return useOutletContext<{ est: Establishment }>();
@@ -108,7 +109,12 @@ function BrandedShell({ est }: { est: Establishment }) {
         </div>
       </header>
 
-      <Outlet context={{ est }} />
+      <ClienteProvider est={est}>
+        <Outlet context={{ est }} />
+        <footer className="mx-auto max-w-5xl px-4 pt-4 pb-8 text-center text-sm text-muted">
+          <Link to={`${base}/termos`} className="underline">Termos de uso e privacidade</Link>
+        </footer>
+      </ClienteProvider>
 
       {/* Navegação inferior com botões grandes no celular */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface md:hidden" aria-label="Menu principal">
