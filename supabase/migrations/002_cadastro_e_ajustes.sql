@@ -3,6 +3,7 @@
 -- A equipe pode ver os estabelecimentos dos quais faz parte.
 alter table public.estabelecimentos enable row level security;
 
+drop policy if exists "membro vê seus estabelecimentos" on public.estabelecimentos;
 create policy "membro vê seus estabelecimentos" on public.estabelecimentos
   for select using (
     exists (

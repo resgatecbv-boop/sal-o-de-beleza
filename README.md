@@ -40,7 +40,7 @@ Exemplos já cadastrados: `studio-bella` (salão, tema Rosé), `dom-bigode` (bar
 Sem configuração, os dados ficam no navegador (modo demonstração). Para salvar de verdade:
 
 1. Crie um projeto em [supabase.com](https://supabase.com).
-2. No **SQL Editor**, rode na ordem os arquivos de `supabase/migrations/` (`001_...` e depois `002_...`).
+2. No **SQL Editor**, cole todo o arquivo `supabase/configurar.sql` e toque em **Run**. Ele pode rodar mais de uma vez sem erro.
 3. Em **Authentication > URL Configuration**, coloque o endereço do site em *Site URL* e em *Redirect URLs* (por exemplo `http://localhost:5173/**` e o endereço publicado).
 4. Copie `.env.example` para `.env.local` e preencha com a *Project URL* e a chave *anon public* (em **Project Settings > API**). Nunca use a chave `service_role` no site.
 5. Rode `npm run dev`, abra `/painel`, entre com seu e-mail (o link chega por e-mail) e cadastre o estabelecimento.
