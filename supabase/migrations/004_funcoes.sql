@@ -1338,9 +1338,18 @@ begin
   -- Envios de e-mail interrompidos há mais de 15 minutos voltam para a fila.
   update public.notificacoes set status = case when tentativas >= 3 then 'falhou' else 'pendente' end,
     erro = coalesce(erro, 'Envio interrompido')
-  where status = 'enviando' and enviar_em < now() - interval '15 minutes';
+  where status = 'enviando' and coalesce(enviando_desde, enviar_em) < now() - interval '15 minutes';
   return jsonb_build_object('reservas_liberadas', liberados, 'pontos_vencidos', vencidos,
     'lembretes_cancelados', cancelados, 'notificacoes_entregues', entregues);
+end; $$;
+
+-- Libera reservas de produtos e horários vencidas. Pode ser chamada por
+-- qualquer visitante (sem parâmetros e sem efeito além de liberar o que venceu),
+-- para a loja mostrar o estoque certo mesmo sem a tarefa automática.
+create or replace function public.liberar_reservas_vencidas() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform interno.liberar_expirados();
 end; $$;
 
 create or replace function public.marcar_notificacoes_lidas(p_est uuid) returns void
@@ -1373,7 +1382,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   perform public.processar_pendencias();
   return query
-  update public.notificacoes n set status = 'enviando', tentativas = n.tentativas + 1
+  update public.notificacoes n set status = 'enviando', tentativas = n.tentativas + 1, enviando_desde = now()
   where n.id in (
     select id from public.notificacoes
     where canal = 'email' and status = 'pendente' and enviar_em <= now()
@@ -1449,7 +1458,7 @@ begin
              'cancelar_pedido','salvar_profissional','salvar_servico','salvar_horarios','reservar_horario','confirmar_reserva',
              'liberar_reserva','confirmar_agendamento','cancelar_agendamento','remarcar_agendamento','finalizar_atendimento',
              'criar_bloqueio','remover_bloqueio','mapa_do_dia','marcar_notificacoes_lidas','reenviar_notificacao','resumo_painel',
-             'processar_pendencias','config_publica','horarios_livres','meu_cliente_id',
+             'processar_pendencias','config_publica','horarios_livres','meu_cliente_id','liberar_reservas_vencidas',
              'pegar_emails_para_envio','registrar_envio') loop
     execute format('revoke all on function %s from public', f.sig);
     begin execute format('revoke all on function %s from anon', f.sig); exception when undefined_object then null; end;
@@ -1458,7 +1467,7 @@ begin
       begin execute format('grant execute on function %s to service_role', f.sig); exception when undefined_object then null; end;
     else
       begin execute format('grant execute on function %s to authenticated', f.sig); exception when undefined_object then null; end;
-      if f.proname in ('config_publica','horarios_livres') then
+      if f.proname in ('config_publica','horarios_livres','liberar_reservas_vencidas') then
         begin execute format('grant execute on function %s to anon', f.sig); exception when undefined_object then null; end;
       end if;
     end if;

@@ -432,6 +432,8 @@ create table if not exists public.notificacoes (
   criado_em timestamptz not null default now()
 );
 alter table public.notificacoes enable row level security;
+-- Quando o serviço de e-mail pegou a mensagem (para detectar envios interrompidos).
+alter table public.notificacoes add column if not exists enviando_desde timestamptz;
 -- Evita lembretes e avisos repetidos.
 create unique index if not exists notificacoes_chave on public.notificacoes(chave, canal) where chave is not null;
 create index if not exists notificacoes_fila on public.notificacoes(status, enviar_em);

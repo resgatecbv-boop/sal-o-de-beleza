@@ -14,10 +14,13 @@ export function useProdutosLoja(estId: string) {
   const load = useCallback(() => {
     if (!supabase) return;
     setError(null);
-    select<Produto[]>(
+    // Devolve à loja as reservas de pedidos que não foram pagos no prazo.
+    rpc("liberar_reservas_vencidas", {})
+      .catch(() => {})
+      .then(() => select<Produto[]>(
       db().from("produtos").select("*, produto_variacoes(*)").eq("estabelecimento_id", estId).is("removido_em", null).neq("situacao", "indisponivel").order("nome"),
       "Não foi possível carregar os produtos.",
-    )
+    ))
       .then((ps) =>
         setProdutos(
           ps.map((p) => ({ ...p, produto_variacoes: p.produto_variacoes.filter((v) => v.ativo).sort((a, b) => a.ordem - b.ordem) })).filter((p) => p.produto_variacoes.length),
@@ -311,9 +314,10 @@ function Checkout() {
       clearCart();
       setPedido(p);
     } catch (e) {
+      // Mantém a mesma chave: se o pedido chegou a ser criado e só a resposta
+      // se perdeu, tentar de novo devolve o mesmo pedido em vez de duplicar.
       setSendError(errorMessage(e));
       reload();
-      key.current = newKey();
     } finally {
       setSending(false);
     }
