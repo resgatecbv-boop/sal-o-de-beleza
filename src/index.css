@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/*
+ * As cores da marca vêm de variáveis CSS (--b-*) aplicadas no elemento raiz de
+ * cada estabelecimento (componente BrandScope). As classes do Tailwind abaixo
+ * apenas apontam para essas variáveis.
+ */
+@theme inline {
+  --color-brand: var(--b-primary);
+  --color-on-brand: var(--b-on-primary);
+  --color-brand-text: var(--b-primary-text);
+  --color-brand-soft: var(--b-primary-soft);
+  --color-accent: var(--b-secondary);
+  --color-on-accent: var(--b-on-secondary);
+  --color-page: var(--b-bg);
+  --color-surface: var(--b-surface);
+  --color-surface-alt: var(--b-surface-alt);
+  --color-ink: var(--b-text);
+  --color-muted: var(--b-muted);
+  --color-line: var(--b-border);
+  --color-danger: var(--b-danger);
+  --color-success: var(--b-success);
+  --radius-btn: var(--b-radius);
+  --radius-card: var(--b-card-radius);
+  --font-heading: var(--b-font-heading);
+  --font-body: var(--b-font-body);
+}
+
+html,
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.brand-scope {
+  background: var(--b-bg);
+  color: var(--b-text);
+  font-family: var(--b-font-body);
+}
+
+.brand-heading {
+  font-family: var(--b-font-heading);
+  text-transform: var(--b-heading-transform);
+  letter-spacing: 0.01em;
+}
+
+.brand-card {
+  background: var(--b-surface);
+  border: 1px solid var(--b-card-border);
+  border-radius: var(--b-card-radius);
+  box-shadow: var(--b-card-shadow);
+}
+
+.brand-btn {
+  background: var(--b-btn-bg);
+  color: var(--b-btn-fg);
+  border: 2px solid var(--b-btn-border);
+  border-radius: var(--b-radius);
+}
+
+:focus-visible {
+  outline: 3px solid var(--b-primary-text, #7c3a5c);
+  outline-offset: 2px;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--b-surface-alt, #eee);
+  border-radius: 12px;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+  }
+}

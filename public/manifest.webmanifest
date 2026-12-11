@@ -1,0 +1,10 @@
+{
+  "name": "Agenda de Beleza",
+  "short_name": "Agenda",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbf8fa",
+  "theme_color": "#7c3a5c",
+  "lang": "pt-BR",
+  "icons": [{ "src": "/icone-padrao.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
