@@ -1,22 +1,25 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { BrandingSettingsPage } from "./pages/admin/BrandingSettings";
 import { HomePage } from "./pages/Home";
 import { PublicLayout } from "./pages/public/PublicLayout";
 import { BookingPage, ClientProfilePage, EstablishmentPage, StorePage } from "./pages/public/PublicPages";
 
+// Roteador "data router": necessário para o useBlocker (aviso de alterações não salvas).
+const router = createBrowserRouter([
+  { path: "/", element: <HomePage /> },
+  { path: "/painel/:slug/identidade", element: <BrandingSettingsPage /> },
+  {
+    path: "/:slug",
+    element: <PublicLayout />,
+    children: [
+      { index: true, element: <EstablishmentPage /> },
+      { path: "agendar", element: <BookingPage /> },
+      { path: "loja", element: <StorePage /> },
+      { path: "perfil", element: <ClientProfilePage /> },
+    ],
+  },
+]);
+
 export function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/painel/:slug/identidade" element={<BrandingSettingsPage />} />
-        <Route path="/:slug" element={<PublicLayout />}>
-          <Route index element={<EstablishmentPage />} />
-          <Route path="agendar" element={<BookingPage />} />
-          <Route path="loja" element={<StorePage />} />
-          <Route path="perfil" element={<ClientProfilePage />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
-  );
+  return <RouterProvider router={router} />;
 }

@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, ExternalLink, Eye, Pencil, RotateCcw, Save, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useBlocker, useParams } from "react-router-dom";
 import { buildPalette, contrastRatio, normalizeHex } from "../../branding/color";
 import { applyPreset, BUSINESS_TYPES, THEME_PRESETS } from "../../branding/defaults";
 import type { Branding, BusinessType, ButtonFill, ButtonShape, CardStyle, ColorMode, Establishment, FontStyle } from "../../branding/types";
@@ -66,6 +66,9 @@ function Editor({ saved, onSaved }: { saved: Establishment; onSaved: (e: Establi
     window.addEventListener("beforeunload", fn);
     return () => window.removeEventListener("beforeunload", fn);
   }, [dirty]);
+
+  // E também ao navegar dentro do sistema (botão voltar do painel, histórico).
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !saving && currentLocation.pathname !== nextLocation.pathname);
 
   const setInfo = (patch: Partial<Branding["info"]>) => setDraft((d) => ({ ...d, info: { ...d.info, ...patch } }));
   const setTheme = (patch: Partial<Branding["theme"]>) => setDraft((d) => ({ ...d, theme: { ...d.theme, ...patch }, usingDefaultTheme: false }));
@@ -211,6 +214,23 @@ function Editor({ saved, onSaved }: { saved: Establishment; onSaved: (e: Establi
           </div>
         </div>
       </div>
+
+      {blocker.state === "blocked" && (
+        <div className="fixed inset-0 z-50 grid place-items-end bg-black/50 p-3 sm:place-items-center">
+          <div role="alertdialog" aria-modal="true" aria-labelledby="sair-titulo" className="brand-card w-full max-w-md p-6">
+            <p id="sair-titulo" className="text-lg font-semibold">Sair sem salvar?</p>
+            <p className="mt-1 text-muted">Suas alterações ainda não foram salvas e serão perdidas.</p>
+            <div className="mt-5 grid gap-2 sm:grid-cols-2">
+              <Button variant="outline" onClick={() => blocker.reset()} autoFocus>
+                Continuar editando
+              </Button>
+              <Button variant="danger" onClick={() => blocker.proceed()}>
+                Sair sem salvar
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Toast toast={toast} onClose={closeToast} />
     </BrandScope>

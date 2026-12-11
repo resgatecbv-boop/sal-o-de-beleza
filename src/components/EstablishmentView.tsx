@@ -1,4 +1,4 @@
-import { CalendarPlus, Clock, AtSign, Mail, MapPin, MessageCircle, Phone, User } from "lucide-react";
+import { CalendarPlus, Clock, AtSign, Globe, Share2, Mail, MapPin, MessageCircle, Phone, User } from "lucide-react";
 import { BUSINESS_TYPES } from "../branding/defaults";
 import type { Establishment } from "../branding/types";
 import { CATALOG } from "../data/seed";
@@ -162,8 +162,26 @@ export function EstablishmentHome({ est, onBook }: { est: Establishment; onBook?
                   </a>
                 </li>
               )}
+              {(
+                [
+                  ["facebook", "Facebook", (v: string) => (/^https?:/.test(v) ? v : `https://facebook.com/${v.replace(/^@/, "")}`)],
+                  ["tiktok", "TikTok", (v: string) => (/^https?:/.test(v) ? v : `https://www.tiktok.com/@${v.replace(/^@/, "")}`)],
+                  ["site", "Site", (v: string) => (/^https?:/.test(v) ? v : `https://${v}`)],
+                ] as const
+              ).map(([key, label, toUrl]) => {
+                const value = info.social[key]?.trim();
+                if (!value) return null;
+                const Icon = key === "site" ? Globe : Share2;
+                return (
+                  <li key={key}>
+                    <a className="flex min-h-11 items-center gap-3 break-all" href={toUrl(value)} target="_blank" rel="noreferrer">
+                      <Icon className="size-5 shrink-0 text-brand-text" aria-hidden /> {key === "site" ? value.replace(/^https?:\/\//, "") : `${label}: ${value}`}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
-            {!info.address && !info.phone && !info.whatsapp && !info.email && (
+            {!info.address && !info.phone && !info.whatsapp && !info.email && !Object.values(info.social).some((v) => v?.trim()) && (
               <p className="text-muted">Contatos ainda não informados.</p>
             )}
           </aside>
