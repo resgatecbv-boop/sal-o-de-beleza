@@ -1,6 +1,6 @@
 import type { BrandImage } from "./types";
 
-export type ImageSlot = "logo" | "icon" | "cover" | "gallery";
+export type ImageSlot = "logo" | "icon" | "cover" | "gallery" | "product";
 
 export interface ImageRule {
   label: string;
@@ -62,6 +62,17 @@ export const IMAGE_RULES: Record<ImageSlot, ImageRule> = {
     idealRatio: [0.75, 1.8],
     ratioHint: "quadrada ou levemente horizontal",
     maxSide: 1600,
+  },
+  product: {
+    label: "Foto do produto",
+    formats: ["image/png", "image/jpeg", "image/webp"],
+    formatsLabel: "PNG, JPG ou WEBP",
+    maxBytes: 5 * MB,
+    minWidth: 300,
+    minHeight: 300,
+    idealRatio: [0.75, 1.5],
+    ratioHint: "quadrada ou levemente horizontal",
+    maxSide: 1200,
   },
 };
 

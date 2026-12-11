@@ -17,17 +17,17 @@ export function useSession() {
   return session;
 }
 
-export function SignOutButton() {
+export function SignOutButton({ full }: { full?: boolean }) {
   if (!supabase) return null;
   return (
-    <Button variant="ghost" icon={<LogOut className="size-5" />} onClick={() => supabase!.auth.signOut()}>
+    <Button variant="ghost" full={full} icon={<LogOut className="size-5" />} onClick={() => supabase!.auth.signOut()}>
       Sair
     </Button>
   );
 }
 
 /** Entrada por link no e-mail: sem senha para lembrar. */
-function LoginScreen() {
+export function LoginCard({ title = "Entrar no painel", text = "Digite seu e-mail. Vamos enviar um link para você entrar, sem precisar de senha." }: { title?: string; text?: string }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"inicio" | "enviando" | "enviado" | "erro">("inicio");
   const [error, setError] = useState("");
@@ -46,7 +46,6 @@ function LoginScreen() {
   };
 
   return (
-    <BrandScope theme={defaultTheme()} dark={false} className="grid min-h-dvh place-items-center p-4">
       <div className="brand-card w-full max-w-md p-6">
         {state === "enviado" ? (
           <div role="status" className="flex flex-col items-center gap-3 text-center">
@@ -63,8 +62,8 @@ function LoginScreen() {
             }}
             className="space-y-4"
           >
-            <h1 className="brand-heading text-2xl font-bold">Entrar no painel</h1>
-            <p className="text-muted">Digite seu e-mail. Vamos enviar um link para você entrar, sem precisar de senha.</p>
+            <h1 className="brand-heading text-2xl font-bold">{title}</h1>
+            <p className="text-muted">{text}</p>
             <Field label="E-mail" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={state === "erro" ? error : undefined} />
             <Button type="submit" full disabled={!valid} loading={state === "enviando"} icon={<Mail className="size-5" />}>
               Enviar link de acesso
@@ -72,6 +71,13 @@ function LoginScreen() {
           </form>
         )}
       </div>
+  );
+}
+
+function LoginScreen() {
+  return (
+    <BrandScope theme={defaultTheme()} dark={false} className="grid min-h-dvh place-items-center p-4">
+      <LoginCard />
     </BrandScope>
   );
 }
