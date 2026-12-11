@@ -35,6 +35,17 @@ Exemplos já cadastrados: `studio-bella` (salão, tema Rosé), `dom-bigode` (bar
 - **PWA** (`src/branding/pwa.ts`): nome, ícone, cor da barra e manifesto do estabelecimento aberto. Em produção, prefira servir `buildManifest()` por um endpoint `/:slug/manifest.webmanifest`.
 - **E-mails e mensagens** (`src/branding/messages.ts`): HTML com cores, logo e contatos. Se o serviço de e-mail não aceitar imagens embutidas, a logo vira o nome da empresa em texto.
 
-## Armazenamento
+## Armazenamento (Supabase)
 
-Hoje os dados ficam no navegador (`LocalBrandingRepository`) para facilitar testes. Para produção, implemente `BrandingRepository` com o banco usando a migração em `supabase/migrations/001_identidade_visual.sql`.
+Sem configuração, os dados ficam no navegador (modo demonstração). Para salvar de verdade:
+
+1. Crie um projeto em [supabase.com](https://supabase.com).
+2. No **SQL Editor**, rode na ordem os arquivos de `supabase/migrations/` (`001_...` e depois `002_...`).
+3. Em **Authentication > URL Configuration**, coloque o endereço do site em *Site URL* e em *Redirect URLs* (por exemplo `http://localhost:5173/**` e o endereço publicado).
+4. Copie `.env.example` para `.env.local` e preencha com a *Project URL* e a chave *anon public* (em **Project Settings > API**). Nunca use a chave `service_role` no site.
+5. Rode `npm run dev`, abra `/painel`, entre com seu e-mail (o link chega por e-mail) e cadastre o estabelecimento.
+
+O que fica protegido pelo banco (RLS):
+- Qualquer pessoa lê a identidade pública pela visão `identidade_publica`, sem a razão social e com o nome do responsável só quando a empresa autoriza.
+- Só a equipe (dono ou admin) de um estabelecimento lê os dados completos e altera a identidade dele.
+- As imagens ficam no bucket público `identidade`, na pasta do estabelecimento. Só a equipe dele envia, troca ou apaga arquivos nessa pasta. Imagens removidas ou trocadas são apagadas do armazenamento ao salvar.

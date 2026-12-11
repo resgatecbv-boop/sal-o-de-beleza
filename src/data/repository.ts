@@ -1,6 +1,6 @@
 import { normalizeHex } from "../branding/color";
 import { defaultBranding, restoreDefaultAppearance } from "../branding/defaults";
-import type { Branding, Establishment } from "../branding/types";
+import type { Branding, BusinessType, Establishment } from "../branding/types";
 import { seedEstablishments } from "./seed";
 
 /**
@@ -13,7 +13,13 @@ import { seedEstablishments } from "./seed";
  */
 export interface BrandingRepository {
   list(): Promise<Establishment[]>;
+  /** Dados públicos (o que o cliente vê). */
   getBySlug(slug: string): Promise<Establishment | null>;
+  /** Dados completos para a equipe editar; null se não existir ou sem permissão. */
+  getForEditing(slug: string): Promise<Establishment | null>;
+  /** Estabelecimentos dos quais o usuário atual faz parte. */
+  listMine(): Promise<Establishment[]>;
+  createEstablishment(slug: string, name: string, type: BusinessType): Promise<Establishment>;
   saveBranding(establishmentId: string, branding: Branding): Promise<Establishment>;
   restoreDefault(establishmentId: string): Promise<Establishment>;
 }
@@ -119,6 +125,24 @@ export class LocalBrandingRepository implements BrandingRepository {
     return all.find((e) => e.slug === slug) ?? null;
   }
 
+  getForEditing(slug: string) {
+    return this.getBySlug(slug);
+  }
+
+  listMine() {
+    return this.list();
+  }
+
+  async createEstablishment(slug: string, name: string, type: BusinessType) {
+    await this.wait();
+    if (!/^[a-z0-9-]{3,60}$/.test(slug)) throw new BrandingError("Use só letras minúsculas, números e hífen no endereço (mínimo 3).");
+    if (this.storage.getItem(PREFIX + slug) || (await this.getBySlug(slug))) throw new BrandingError("Esse endereço já está em uso. Escolha outro.");
+    const est: Establishment = { id: slug, slug, branding: sanitizeBranding(defaultBranding(name, type)) };
+    est.branding.usingDefaultTheme = true;
+    this.write(est);
+    return est;
+  }
+
   async saveBranding(establishmentId: string, branding: Branding) {
     await this.wait();
     const current = this.read(establishmentId);
@@ -140,5 +164,3 @@ export class LocalBrandingRepository implements BrandingRepository {
     return updated;
   }
 }
-
-export const repository: BrandingRepository = new LocalBrandingRepository(window.localStorage);
