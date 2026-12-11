@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { restoreDefaultAppearance } from "../branding/defaults";
 import type { BrandImage, Branding, BusinessType, Establishment } from "../branding/types";
-import { BrandingError, sanitizeBranding, type BrandingRepository } from "./repository";
+import { BrandingError, sanitizeBranding, validateSlug, type BrandingRepository } from "./repository";
 import {
   allImageUrls,
   BUCKET,
@@ -16,11 +16,18 @@ import {
 
 function friendly(error: { message?: string; code?: string } | null, fallback: string): BrandingError {
   if (error?.code === "23505") return new BrandingError("Esse endereço já está em uso. Escolha outro.");
+  if (error?.code === "22023") return new BrandingError("Esse endereço é reservado pelo sistema. Escolha outro.");
   if (error?.code === "23514") return new BrandingError("Algum dado está fora do formato aceito. Confira os campos e tente de novo.");
   if (error?.code === "42501" || /row-level security/i.test(error?.message ?? ""))
     return new BrandingError("Você não tem permissão para alterar este estabelecimento.");
   if (/fetch|network/i.test(error?.message ?? "")) return new BrandingError("Sem conexão com o servidor. Verifique sua internet.");
   return new BrandingError(fallback);
+}
+
+export class StaleDraftError extends BrandingError {
+  constructor() {
+    super("Este estabelecimento foi alterado em outra tela ou por outra pessoa. Suas alterações não foram salvas: recarregue a página para ver a versão mais recente.");
+  }
 }
 
 /**
@@ -63,7 +70,7 @@ export class SupabaseBrandingRepository implements BrandingRepository {
   }
 
   async createEstablishment(slug: string, name: string, type: BusinessType) {
-    if (!/^[a-z0-9-]{3,60}$/.test(slug)) throw new BrandingError("Use só letras minúsculas, números e hífen no endereço (mínimo 3).");
+    validateSlug(slug);
     const { error } = await this.db.rpc("criar_estabelecimento", { p_slug: slug, p_nome: name, p_tipo: type });
     if (error) throw friendly(error, "Não foi possível criar o estabelecimento.");
     const est = await this.getForEditing(slug);
@@ -111,15 +118,21 @@ export class SupabaseBrandingRepository implements BrandingRepository {
     return data as FullRow;
   }
 
+  /**
+   * Grava só se ninguém alterou o estabelecimento desde a leitura (`before`).
+   * Assim um rascunho antigo, aberto em outra aba ou por outra pessoa, não
+   * desfaz alterações recentes nem apaga imagens que ainda estão em uso.
+   */
   private async write(estId: string, slug: string, before: FullRow, branding: Branding) {
-    const { data, error } = await this.db
-      .from("identidade_visual")
-      .update(toRow(branding))
-      .eq("estabelecimento_id", estId)
-      .select("*")
-      .maybeSingle();
+    let query = this.db.from("identidade_visual").update(toRow(branding)).eq("estabelecimento_id", estId);
+    if (before.atualizado_em) query = query.eq("atualizado_em", before.atualizado_em);
+    const { data, error } = await query.select("*").maybeSingle();
     if (error) throw friendly(error, "Não foi possível salvar. Tente de novo em instantes.");
-    if (!data) throw new BrandingError("Você não tem permissão para alterar este estabelecimento.");
+    if (!data) {
+      const still = await this.current(estId); // lança erro de permissão se não for da equipe
+      if (still.atualizado_em !== before.atualizado_em) throw new StaleDraftError();
+      throw new BrandingError("Você não tem permissão para alterar este estabelecimento.");
+    }
     const saved = fromFullRow(data as FullRow, slug);
     await this.removeUnused(fromFullRow(before, slug).branding, saved.branding).catch(() => {});
     return saved;
@@ -133,6 +146,10 @@ export class SupabaseBrandingRepository implements BrandingRepository {
   async saveBranding(establishmentId: string, branding: Branding) {
     const clean = sanitizeBranding(branding);
     const before = await this.current(establishmentId);
+    // O rascunho foi aberto antes da última gravação: não sobrescreve.
+    if (branding.updatedAt && before.atualizado_em && branding.updatedAt !== before.atualizado_em) {
+      throw new StaleDraftError();
+    }
     const withUploads = await this.uploadNew(establishmentId, clean);
     return this.write(establishmentId, await this.slugOf(establishmentId), before, withUploads);
   }

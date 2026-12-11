@@ -26,6 +26,14 @@ export interface BrandingRepository {
 
 export class BrandingError extends Error {}
 
+/** Endereços usados pelo próprio sistema; não podem virar página de estabelecimento. */
+export const RESERVED_SLUGS = ["painel", "api", "admin", "assets", "login", "entrar", "sair", "novo", "sw", "manifest"];
+
+export function validateSlug(slug: string) {
+  if (!/^[a-z0-9-]{3,60}$/.test(slug)) throw new BrandingError("Use só letras minúsculas, números e hífen no endereço (mínimo 3).");
+  if (RESERVED_SLUGS.includes(slug)) throw new BrandingError("Esse endereço é reservado pelo sistema. Escolha outro.");
+}
+
 /** Confere os dados antes de salvar e devolve uma cópia limpa. */
 export function sanitizeBranding(b: Branding): Branding {
   const tradeName = b.info.tradeName.trim();
@@ -135,7 +143,7 @@ export class LocalBrandingRepository implements BrandingRepository {
 
   async createEstablishment(slug: string, name: string, type: BusinessType) {
     await this.wait();
-    if (!/^[a-z0-9-]{3,60}$/.test(slug)) throw new BrandingError("Use só letras minúsculas, números e hífen no endereço (mínimo 3).");
+    validateSlug(slug);
     if (this.storage.getItem(PREFIX + slug) || (await this.getBySlug(slug))) throw new BrandingError("Esse endereço já está em uso. Escolha outro.");
     const est: Establishment = { id: slug, slug, branding: sanitizeBranding(defaultBranding(name, type)) };
     est.branding.usingDefaultTheme = true;

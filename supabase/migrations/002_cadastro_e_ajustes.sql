@@ -22,6 +22,10 @@ begin
   if auth.uid() is null then
     raise exception 'Entre na sua conta para criar um estabelecimento.' using errcode = '42501';
   end if;
+  -- Endereços usados pelo próprio sistema (rotas do site).
+  if lower(trim(p_slug)) = any (array['painel','api','admin','assets','login','entrar','sair','novo','sw','manifest']) then
+    raise exception 'Esse endereço é reservado pelo sistema.' using errcode = '22023';
+  end if;
   insert into public.estabelecimentos (slug) values (lower(trim(p_slug))) returning id into novo;
   insert into public.estabelecimento_membros (estabelecimento_id, usuario_id, papel) values (novo, auth.uid(), 'dono');
   insert into public.identidade_visual (estabelecimento_id, nome_fantasia, tipo_negocio) values (novo, trim(p_nome), p_tipo);

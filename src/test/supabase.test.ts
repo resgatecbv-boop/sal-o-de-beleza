@@ -89,3 +89,20 @@ describe("SupabaseBrandingRepository", () => {
     expect(fake.removed).toEqual([`${ID}/logo-1.png`]);
   });
 });
+
+describe("proteções", () => {
+  it("recusa salvar um rascunho antigo e não apaga imagens", async () => {
+    const before = sample();
+    const fake = fakeDb({ ...toRow(before), estabelecimento_id: ID, atualizado_em: "2026-12-11T10:00:00.000001+00:00" } as FullRow);
+    const repo = new SupabaseBrandingRepository(fake.db as never);
+    const stale = { ...before, updatedAt: "2026-12-11T09:00:00+00:00", assets: { ...before.assets, logo: undefined } };
+    await expect(repo.saveBranding(ID, stale)).rejects.toThrow(/outra tela/);
+    expect(fake.removed).toEqual([]);
+    expect(fake.uploads).toEqual([]);
+  });
+
+  it("recusa endereços reservados", async () => {
+    const repo = new SupabaseBrandingRepository({} as never);
+    await expect(repo.createEstablishment("painel", "X", "salao")).rejects.toThrow(/reservado/);
+  });
+});
