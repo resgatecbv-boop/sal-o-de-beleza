@@ -15,6 +15,10 @@ import {
 } from "./supabaseMapping";
 
 function friendly(error: { message?: string; code?: string } | null, fallback: string): BrandingError {
+  // Mostra o erro original no console do navegador, para facilitar o diagnóstico.
+  if (error) console.error("[supabase]", error.code ?? "", error.message ?? error);
+  if (error?.code === "PGRST202" || error?.code === "PGRST205" || error?.code === "42883" || error?.code === "42P01")
+    return new BrandingError("O banco de dados ainda não está totalmente configurado. Rode o arquivo supabase/configurar.sql no SQL Editor do Supabase e tente de novo.");
   if (error?.code === "23505") return new BrandingError("Esse endereço já está em uso. Escolha outro.");
   if (error?.code === "22023") return new BrandingError("Esse endereço é reservado pelo sistema. Escolha outro.");
   if (error?.code === "23514") return new BrandingError("Algum dado está fora do formato aceito. Confira os campos e tente de novo.");

@@ -106,3 +106,13 @@ describe("proteções", () => {
     await expect(repo.createEstablishment("painel", "X", "salao")).rejects.toThrow(/reservado/);
   });
 });
+
+describe("mensagens de erro do Supabase", () => {
+  it("função ausente no banco vira aviso de configuração", async () => {
+    const db = { rpc: async () => ({ data: null, error: { code: "PGRST202", message: "Could not find the function" } }) };
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const repo = new SupabaseBrandingRepository(db as never);
+    await expect(repo.createEstablishment("nexo", "Nexo", "salao")).rejects.toThrow(/configurar\.sql/);
+    spy.mockRestore();
+  });
+});

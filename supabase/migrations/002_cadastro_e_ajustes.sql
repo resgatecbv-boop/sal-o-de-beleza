@@ -50,3 +50,6 @@ drop trigger if exists identidade_visual_atualizado on public.identidade_visual;
 create trigger identidade_visual_atualizado before update on public.identidade_visual
   for each row execute function public.tocar_atualizado_em();
 
+-- Avisa a API do Supabase para recarregar a lista de tabelas e funções
+-- (sem isso, uma função recém-criada pode aparecer como "não encontrada").
+notify pgrst, 'reload schema';
