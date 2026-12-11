@@ -8,7 +8,8 @@ import { BrandPreview } from "../../components/BrandPreview";
 import { BrandScope } from "../../components/BrandScope";
 import { ImageUploader, GalleryUploader } from "../../components/ImageUploader";
 import { Button, EmptyState, ErrorState, Field, LoadingState, Switch, Toast, type ToastData } from "../../components/ui";
-import { BrandingError, repository } from "../../data/repository";
+import { BrandingError } from "../../data/repository";
+import { repository } from "../../data";
 import { useEstablishmentBySlug } from "../public/PublicLayout";
 import { defaultTheme } from "../../branding/defaults";
 
@@ -23,7 +24,7 @@ const SECTIONS: { id: Section; label: string }[] = [
 
 export function BrandingSettingsPage() {
   const { slug } = useParams();
-  const [state, reload, setState] = useEstablishmentBySlug(slug);
+  const [state, reload, setState] = useEstablishmentBySlug(slug, true);
 
   if (state.status === "carregando")
     return (
@@ -40,7 +41,11 @@ export function BrandingSettingsPage() {
   if (state.status === "nao-encontrado")
     return (
       <BrandScope theme={defaultTheme()} dark={false} className="min-h-dvh p-4">
-        <EmptyState title="Estabelecimento não encontrado" />
+        <EmptyState
+          title="Estabelecimento não encontrado"
+          message="Ele não existe ou sua conta não faz parte da equipe dele."
+          action={<Link to="/painel"><Button variant="outline">Ver meus estabelecimentos</Button></Link>}
+        />
       </BrandScope>
     );
   return <Editor key={state.est.id} saved={state.est} onSaved={(est) => setState({ status: "ok", est })} />;
@@ -108,7 +113,7 @@ function Editor({ saved, onSaved }: { saved: Establishment; onSaved: (e: Establi
     <BrandScope theme={saved.branding.theme} dark={false} className="min-h-dvh pb-28">
       <header className="sticky top-0 z-30 border-b border-line bg-surface">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4">
-          <Link to="/" className="grid size-12 place-items-center rounded-full hover:bg-surface-alt" aria-label="Voltar">
+          <Link to="/painel" className="grid size-12 place-items-center rounded-full hover:bg-surface-alt" aria-label="Voltar">
             <ArrowLeft className="size-6" />
           </Link>
           <div className="min-w-0 flex-1">

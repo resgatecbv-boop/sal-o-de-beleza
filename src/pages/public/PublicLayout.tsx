@@ -7,7 +7,7 @@ import type { Establishment } from "../../branding/types";
 import { BrandScope, useResolvedDark, useVisitorColorMode } from "../../components/BrandScope";
 import { BrandMark } from "../../components/EstablishmentView";
 import { Button, EmptyState, ErrorState, LoadingState } from "../../components/ui";
-import { repository } from "../../data/repository";
+import { repository } from "../../data";
 import { defaultTheme } from "../../branding/defaults";
 
 export function useEstablishment() {
@@ -16,16 +16,15 @@ export function useEstablishment() {
 
 type State = { status: "carregando" } | { status: "erro"; message: string } | { status: "nao-encontrado" } | { status: "ok"; est: Establishment };
 
-export function useEstablishmentBySlug(slug: string | undefined) {
+export function useEstablishmentBySlug(slug: string | undefined, forEditing = false) {
   const [state, setState] = useState<State>({ status: "carregando" });
   const load = useCallback(() => {
     if (!slug) return;
     setState({ status: "carregando" });
-    repository
-      .getBySlug(slug)
+    (forEditing ? repository.getForEditing(slug) : repository.getBySlug(slug))
       .then((est) => setState(est ? { status: "ok", est } : { status: "nao-encontrado" }))
-      .catch(() => setState({ status: "erro", message: "Não conseguimos carregar esta página. Verifique sua internet." }));
-  }, [slug]);
+      .catch((e) => setState({ status: "erro", message: e instanceof Error && e.message ? e.message : "Não conseguimos carregar esta página. Verifique sua internet." }));
+  }, [slug, forEditing]);
   useEffect(load, [load]);
   return [state, load, setState] as const;
 }

@@ -58,13 +58,17 @@ language sql stable security definer set search_path = public as $$
   );
 $$;
 
+drop policy if exists "membro vê seus vínculos" on public.estabelecimento_membros;
 create policy "membro vê seus vínculos" on public.estabelecimento_membros
   for select using (usuario_id = auth.uid());
 
+drop policy if exists "equipe lê a identidade completa" on public.identidade_visual;
 create policy "equipe lê a identidade completa" on public.identidade_visual
   for select using (public.eh_membro(estabelecimento_id));
+drop policy if exists "equipe altera só a própria identidade" on public.identidade_visual;
 create policy "equipe altera só a própria identidade" on public.identidade_visual
   for update using (public.eh_membro(estabelecimento_id)) with check (public.eh_membro(estabelecimento_id));
+drop policy if exists "equipe cria a própria identidade" on public.identidade_visual;
 create policy "equipe cria a própria identidade" on public.identidade_visual
   for insert with check (public.eh_membro(estabelecimento_id));
 
@@ -88,11 +92,15 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('identidade', 'identidade', true, 5242880, array['image/png','image/jpeg','image/webp','image/svg+xml'])
 on conflict (id) do nothing;
 
+drop policy if exists "imagens públicas" on storage.objects;
 create policy "imagens públicas" on storage.objects
   for select using (bucket_id = 'identidade');
+drop policy if exists "equipe envia imagens na própria pasta" on storage.objects;
 create policy "equipe envia imagens na própria pasta" on storage.objects
   for insert with check (bucket_id = 'identidade' and public.eh_membro(((storage.foldername(name))[1])::uuid));
+drop policy if exists "equipe troca imagens na própria pasta" on storage.objects;
 create policy "equipe troca imagens na própria pasta" on storage.objects
   for update using (bucket_id = 'identidade' and public.eh_membro(((storage.foldername(name))[1])::uuid));
+drop policy if exists "equipe remove imagens na própria pasta" on storage.objects;
 create policy "equipe remove imagens na própria pasta" on storage.objects
   for delete using (bucket_id = 'identidade' and public.eh_membro(((storage.foldername(name))[1])::uuid));
